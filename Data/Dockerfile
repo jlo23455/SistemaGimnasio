@@ -3,8 +3,7 @@ FROM php:8.4-apache
 WORKDIR /var/www/html
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends unzip passwd \
-    && usermod -a -G 1000 www-data \
+    && apt-get install -y --no-install-recommends unzip \
     && rm -rf /var/lib/apt/lists/* \
     && a2enmod rewrite \
     && docker-php-ext-install pdo_mysql

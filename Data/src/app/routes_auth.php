@@ -18,8 +18,13 @@ function sgRespuesta(
         ->withStatus($codigo);
 }
 
+
 function sgClaveInterna(Request $request): bool {
-    $archivo = '/run/secrets/internal_key';
+    $archivo = getenv('INTERNAL_KEY_FILE') ?: (
+        is_readable('/run/secrets/internal_key')
+            ? '/run/secrets/internal_key'
+            : '/etc/secrets/internal_key'
+    );
 
     if (!is_readable($archivo)) {
         return false;
@@ -31,6 +36,7 @@ function sgClaveInterna(Request $request): bool {
     return $esperada !== ''
         && hash_equals($esperada, $recibida);
 }
+
 
 $app->post(
     '/internal/auth/usuario',

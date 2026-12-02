@@ -1,0 +1,88 @@
+<main class="contenido">
+  <header class="cabecera">
+    <div>
+      <a routerLink="/dashboard" class="volver">← Volver al panel</a>
+      <p class="etiqueta">ANÁLISIS DEL GIMNASIO</p>
+      <h1>Reportes interactivos</h1>
+      <p>Datos consultados exclusivamente desde tu sesión autenticada.</p>
+    </div>
+    <span class="gimnasio">Gimnasio #{{ auth.usuario()?.gimnasio_id }}</span>
+  </header>
+  <section class="panel">
+    <nav class="pestanas" aria-label="Elegir reporte">
+      @for (reporte of tipos; track reporte.id) {
+        <button type="button" [class.seleccionado]="tipo() === reporte.id" (click)="seleccionar(reporte.id)">{{ reporte.nombre }}</button>
+      }
+    </nav>
+    <div class="herramientas">
+      <div><h2>{{ seleccion().nombre }}</h2><p>{{ seleccion().descripcion }}</p></div>
+      <div class="botones">
+        <button class="secundario" type="button" [disabled]="cargando()" (click)="cargar()">Recargar datos</button>
+        <button class="principal" type="button" [disabled]="!cargado() || cargando()" (click)="exportarCSV()">Exportar CSV</button>
+      </div>
+    </div>
+    <div class="filtros">
+      <label>{{ tipo() === 'vencimientos' ? 'Vencimiento desde' : tipo() === 'contrataciones' ? 'Inicio desde' : 'Fecha desde' }}
+        <input type="date" name="desde" [(ngModel)]="desde" (ngModelChange)="recalcular()" />
+      </label>
+      <label>{{ tipo() === 'vencimientos' ? 'Vencimiento hasta' : tipo() === 'contrataciones' ? 'Inicio hasta' : 'Fecha hasta' }}
+        <input type="date" name="hasta" [(ngModel)]="hasta" (ngModelChange)="recalcular()" />
+      </label>
+      @if (tipo() !== 'asistencias') {
+        <label>Plan
+          <select name="plan" [(ngModel)]="plan" (ngModelChange)="recalcular()"><option value="">Todos</option>
+            @for (p of planes(); track p[0]) { <option [value]="p[0]">{{ p[1] }}</option> }
+          </select>
+        </label>
+      }
+      @if (tipo() === 'vencimientos' || tipo() === 'contrataciones') {
+        <label>Estado registrado
+          <select name="estado" [(ngModel)]="estado" (ngModelChange)="recalcular()"><option value="">Todos</option>
+            <option value="ACTIVA">ACTIVA</option><option value="VENCIDA">VENCIDA</option><option value="CANCELADA">CANCELADA</option>
+          </select>
+        </label>
+      }
+      @if (tipo() === 'pagos') {
+        <label>Método
+          <select name="metodo" [(ngModel)]="metodo" (ngModelChange)="recalcular()"><option value="">Todos</option>
+            <option value="EFECTIVO">Efectivo</option><option value="TARJETA">Tarjeta</option>
+            <option value="TRANSFERENCIA">Transferencia</option><option value="SINPE_MOVIL">SINPE Móvil</option>
+          </select>
+        </label>
+      }
+      <label>ID de cliente (opcional)
+        <input name="cliente" [(ngModel)]="cliente" (ngModelChange)="recalcular()" type="number" min="1" placeholder="Todos" />
+      </label>
+    </div>
+
+    @if (error()) { <p class="mensaje fallo" role="alert">{{ error() }}</p> }
+    @if (cargando()) { <p class="sin-datos">Consultando los reportes…</p> }
+    @else if (cargado()) {
+      <div class="indicadores">
+        <article><span>REGISTROS DEL FILTRO</span><strong>{{ resumen().cantidad }}</strong></article>
+        <article><span>{{ resumen().indicador.toUpperCase() }}</span><strong>{{ resumen().indicadorValor }}</strong></article>
+      </div>
+      <section class="grafico" aria-label="Gráfico de barras del reporte">
+        <h3>Distribución de resultados</h3>
+        @for (grupo of resumen().grupos; track grupo.etiqueta) {
+          <div class="barra-fila">
+            <span class="nombre" [title]="grupo.etiqueta">{{ grupo.etiqueta }}</span>
+            <div class="pista"><div class="relleno" [style.width.%]="grupo.porcentaje"></div></div>
+            <strong>{{ grupo.cantidad }}</strong>
+          </div>
+        } @empty { <p>No hay registros en este rango.</p> }
+      </section>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>ID</th><th>Cliente</th><th>Concepto</th><th>Fecha</th><th>Valor</th></tr></thead>
+          <tbody>
+            @for (fila of resumen().filas; track fila.id) {
+              <tr><td>{{ fila.id }}</td><td>{{ fila.persona }}</td><td>{{ fila.concepto }}</td><td>{{ fila.fecha }}</td><td>{{ fila.valor }}</td></tr>
+            } @empty { <tr><td class="sin-datos" colspan="5">Sin resultados.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+  <p class="nota">Reportes calculados en la web a partir de los registros autorizados por Business. Para grandes volúmenes se requiere agregación en servidor. El estado mostrado corresponde al estado guardado; las fechas se muestran sin alterar su zona de origen.</p>
+</main>

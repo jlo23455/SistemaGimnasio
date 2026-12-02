@@ -1,0 +1,7 @@
+@if (auth.usuario()) {
+  <header class="barra">
+    <div class="marca"><span class="logo">SG</span><span>SistemaGimnasio</span></div>
+    <div class="acciones"><span>{{ auth.usuario()?.nombre_completo }}</span><button type="button" (click)="salir()">Cerrar sesión</button></div>
+  </header>
+}
+<router-outlet />

@@ -1,0 +1,126 @@
+<main class="contenido">
+  <header class="cabecera">
+    <div>
+      <a routerLink="/dashboard" class="volver">← Volver al panel</a>
+      <p class="etiqueta">OPERACIONES COMERCIALES</p>
+      <h1>Membresías, pagos y asistencias</h1>
+      <p>Gestiona las operaciones de tu gimnasio con controles de seguridad.</p>
+    </div>
+    <span class="gimnasio">Gimnasio #{{ auth.usuario()?.gimnasio_id }}</span>
+  </header>
+
+  <section class="panel" aria-label="Operaciones del gimnasio">
+    <nav class="pestanas" aria-label="Seleccionar módulo">
+      <button type="button" [class.seleccionado]="seccion() === 'membresias'" (click)="cambiar('membresias')">Membresías</button>
+      <button type="button" [class.seleccionado]="seccion() === 'pagos'" (click)="cambiar('pagos')">Pagos</button>
+      <button type="button" [class.seleccionado]="seccion() === 'asistencias'" (click)="cambiar('asistencias')">Asistencias</button>
+    </nav>
+
+    <div class="herramientas">
+      <p>@if (seccion() === 'membresias') { Registrar una contratación con su pago en una transacción. }
+        @else if (seccion() === 'pagos') { Historial de pagos registrados, sin eliminación física. }
+        @else { La fecha y la hora de entrada las determina el servidor. }</p>
+      <div class="botones">
+        <button type="button" class="secundario" [disabled]="cargando()" (click)="cargar()">Actualizar</button>
+        @if (seccion() !== 'pagos') {
+          <button type="button" class="principal" [disabled]="guardando()" (click)="abrirFormulario()">
+            {{ seccion() === 'membresias' ? '+ Registrar membresía' : '+ Registrar asistencia' }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (aviso()) { <p role="status" class="mensaje exito">{{ aviso() }}</p> }
+    @if (error()) { <p role="alert" class="mensaje fallo">{{ error() }}</p> }
+    @if (errorCatalogos()) { <p role="alert" class="mensaje fallo">{{ errorCatalogos() }}</p> }
+
+    @if (formulario() && seccion() !== 'pagos') {
+      <section class="formulario" aria-label="Nuevo registro">
+        <div class="titulo-form">
+          <h2>{{ seccion() === 'membresias' ? 'Nueva membresía con pago' : 'Registrar entrada' }}</h2>
+          <button type="button" class="secundario" (click)="formulario.set(false)">Cerrar</button>
+        </div>
+        <form (ngSubmit)="seccion() === 'membresias' ? registrarMembresia() : registrarAsistencia()" class="campos-form">
+          <label>Cliente activo *
+            <select name="cliente" [(ngModel)]="clienteId" required>
+              <option [ngValue]="null">Selecciona un cliente</option>
+              @for (c of clientes(); track c.id) { <option [ngValue]="c.id">#{{ c.id }} — {{ c.nombre_completo }}</option> }
+            </select>
+          </label>
+          @if (seccion() === 'membresias') {
+            <label>Plan activo *
+              <select name="plan" [(ngModel)]="planId" required>
+                <option [ngValue]="null">Selecciona un plan</option>
+                @for (p of planes(); track p.id) { <option [ngValue]="p.id">{{ p.nombre }} · ₡{{ p.precio }} · {{ p.duracion_meses }} meses</option> }
+              </select>
+            </label>
+            <label>Fecha de inicio *
+              <input type="date" name="inicio" [(ngModel)]="fechaInicio" required />
+            </label>
+            <label>Método de pago *
+              <select name="metodo" [(ngModel)]="metodoPago" required>
+                @for (metodo of metodos; track metodo) { <option [value]="metodo">{{ metodo }}</option> }
+              </select>
+            </label>
+            <label>Referencia (opcional)
+              <input name="referencia" [(ngModel)]="referencia" maxlength="100" placeholder="Número de transferencia o recibo" />
+            </label>
+          } @else {
+            <p class="ayuda">Solo se permite una entrada por cliente al día local y es necesaria una membresía vigente y activa.</p>
+          }
+          <div class="acciones-form">
+            <button type="submit" class="principal" [disabled]="guardando() || !!errorCatalogos()">
+              {{ guardando() ? 'Guardando…' : (seccion() === 'membresias' ? 'Confirmar membresía y pago' : 'Registrar entrada') }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    @if (cargando()) {
+      <p class="sin-datos">Cargando registros…</p>
+    } @else {
+      <div class="tabla-scroll">
+        @if (seccion() === 'membresias') {
+          <table>
+            <thead><tr><th>ID</th><th>Cliente</th><th>Plan</th><th>Inicio</th><th>Vencimiento</th><th>Precio contratado</th><th>Estado registrado</th><th>Acción</th></tr></thead>
+            <tbody>
+              @for (fila of registros(); track fila.id) {
+                @let m = comoMembresia(fila);
+                <tr><td>{{ m.id }}</td><td>{{ m.cliente_nombre }}</td><td>{{ m.plan_nombre }}</td><td>{{ m.fecha_inicio }}</td><td>{{ m.fecha_vencimiento }}</td><td>₡{{ m.precio_contratado }}</td><td>{{ m.estado }}</td>
+                  <td><button type="button" class="peligro" [disabled]="m.estado === 'CANCELADA' || guardando()" (click)="cancelar(m)">Cancelar</button></td>
+                </tr>
+              } @empty { <tr><td colspan="8" class="sin-datos">No hay membresías.</td></tr> }
+            </tbody>
+          </table>
+        } @else if (seccion() === 'pagos') {
+          <table>
+            <thead><tr><th>ID</th><th>Membresía</th><th>Cliente</th><th>Plan</th><th>Monto</th><th>Método</th><th>Fecha UTC</th><th>Referencia</th></tr></thead>
+            <tbody>
+              @for (fila of registros(); track fila.id) {
+                @let p = comoPago(fila);
+                <tr><td>{{ p.id }}</td><td>{{ p.membresia_id }}</td><td>{{ p.cliente_nombre }}</td><td>{{ p.plan_nombre }}</td><td>₡{{ p.monto }}</td><td>{{ p.metodo_pago }}</td><td>{{ p.fecha_hora }}</td><td>{{ p.referencia || '—' }}</td></tr>
+              } @empty { <tr><td colspan="8" class="sin-datos">No hay pagos.</td></tr> }
+            </tbody>
+          </table>
+        } @else {
+          <table>
+            <thead><tr><th>ID</th><th>Cliente</th><th>Fecha local</th><th>Hora local</th></tr></thead>
+            <tbody>
+              @for (fila of registros(); track fila.id) {
+                @let a = comoAsistencia(fila);
+                <tr><td>{{ a.id }}</td><td>{{ a.cliente_nombre }}</td><td>{{ a.fecha_entrada_local }}</td><td>{{ a.hora_entrada_local }}</td></tr>
+              } @empty { <tr><td colspan="4" class="sin-datos">No hay asistencias.</td></tr> }
+            </tbody>
+          </table>
+        }
+      </div>
+    }
+    <footer class="paginacion">
+      <span>{{ total() }} registros · Página {{ pagina() }}</span>
+      <div><button type="button" class="secundario" [disabled]="pagina() <= 1 || cargando()" (click)="anterior()">Anterior</button>
+      <button type="button" class="secundario" [disabled]="pagina() * 10 >= total() || cargando()" (click)="siguiente()">Siguiente</button></div>
+    </footer>
+  </section>
+  <p class="nota">El servidor valida la identidad, el gimnasio, la vigencia y los conflictos. Los pagos y los registros históricos se conservan.</p>
+</main>

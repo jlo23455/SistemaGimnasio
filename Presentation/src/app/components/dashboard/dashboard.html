@@ -1,0 +1,46 @@
+<main class="contenido">
+  <div class="cabecera">
+    <div>
+      <span class="etiqueta">PANEL DE CONTROL</span>
+      <h1>Hola, {{ auth.usuario()?.nombre_completo || 'bienvenida' }} 👋</h1>
+      <p>Consulta la información de tu gimnasio de forma segura.</p>
+    </div>
+    <span class="pildora">{{ auth.usuario()?.rol || 'Usuario' }}</span>
+  </div>
+  <section class="tarjetas" aria-label="Resumen de sesión">
+    <article class="tarjeta"><span>GIMNASIO</span><strong>#{{ auth.usuario()?.gimnasio_id }}</strong><small>Organización de la sesión</small></article>
+    <article class="tarjeta"><span>MÓDULO ACTUAL</span><strong>{{ seleccionado().nombre }}</strong><small>{{ seleccionado().descripcion }}</small></article>
+    <article class="tarjeta"><span>REGISTROS</span><strong>{{ total() }}</strong><small>Resultados del módulo</small></article>
+  </section>
+  <section class="panel" aria-label="Registros del gimnasio">
+    <header class="panel-cabecera"><div><h2>Gestión de {{ seleccionado().nombre }}</h2><p>{{ seleccionado().descripcion }}</p></div><div class="herramientas">@if (auth.usuario()?.rol_id === 1) { <a routerLink="/gestion" class="gestionar">Planes y clientes</a> <a routerLink="/operaciones" class="gestionar">Operaciones</a> <a routerLink="/reportes" class="gestionar">4 reportes</a> }<a routerLink="/entrenamiento" class="gestionar">Entrenamiento</a> <a routerLink="/bitacora" class="gestionar">Mi bitácora local</a> <button class="actualizar" type="button" (click)="cargar()">Actualizar</button></div></header>
+    <nav class="pestanas" aria-label="Módulos disponibles">
+      @for (modulo of visibles(); track modulo.id) {
+        <button type="button" [class.seleccionado]="activo() === modulo.id" (click)="cambiar(modulo.id)">{{ modulo.nombre }}</button>
+      }
+    </nav>
+    @if (error()) { <p role="alert" class="alerta">{{ error() }}</p> }
+    @if (cargando()) {
+      <p class="mensaje">Cargando registros…</p>
+    } @else if (!registros().length && !error()) {
+      <p class="mensaje">No hay registros disponibles.</p>
+    } @else if (registros().length) {
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr>@for (campo of seleccionado().campos; track campo.clave) { <th scope="col">{{ campo.nombre }}</th> }</tr></thead>
+          <tbody>
+            @for (fila of registros(); track fila['id']) {
+              <tr>@for (campo of seleccionado().campos; track campo.clave) { <td>{{ mostrar(fila[campo.clave]) }}</td> }</tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <footer class="paginacion">
+      <span>{{ total() }} registros · Página {{ pagina() }}</span>
+      <div><button type="button" (click)="anterior()" [disabled]="pagina() <= 1 || cargando()">Anterior</button>
+      <button type="button" (click)="siguiente()" [disabled]="pagina() * 10 >= total() || cargando()">Siguiente</button></div>
+    </footer>
+  </section>
+  <p class="aviso">Los datos se muestran según tu gimnasio y tus permisos. El Administrador puede gestionar Planes y Clientes, registrar Membresías y Asistencias, y consultar cuatro reportes.</p>
+</main>

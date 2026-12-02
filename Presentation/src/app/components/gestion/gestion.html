@@ -1,0 +1,145 @@
+<main class="contenido">
+  <header class="cabecera">
+    <div>
+      <a routerLink="/dashboard" class="volver">← Volver al panel</a>
+      <p class="etiqueta">OPERACIONES DEL GIMNASIO</p>
+      <h1>Administrar registros</h1>
+      <p>Crear, modificar y desactivar información de tu gimnasio.</p>
+    </div>
+    <span class="gimnasio">Gimnasio #{{ auth.usuario()?.gimnasio_id }}</span>
+  </header>
+
+  <section class="panel" aria-label="Administración de registros">
+    <nav class="pestanas" aria-label="Módulos de administración">
+      <button type="button" [class.seleccionado]="seccion() === 'planes'" (click)="cambiar('planes')">Planes</button>
+      <button type="button" [class.seleccionado]="seccion() === 'clientes'" (click)="cambiar('clientes')">Clientes</button>
+    </nav>
+    <div class="herramientas">
+      <div class="buscador">
+        <label for="filtro">Buscar por nombre</label>
+        <div class="buscar-row">
+          <input id="filtro" name="filtro" type="search" [(ngModel)]="filtro" (keyup.enter)="buscar()" placeholder="Nombre o parte del nombre" maxlength="150" />
+          <button type="button" class="secundario" (click)="buscar()">Buscar</button>
+        </div>
+      </div>
+      <button type="button" class="principal" (click)="nuevaEntrada()">+ Nuevo {{ seccion() === 'planes' ? 'plan' : 'cliente' }}</button>
+    </div>
+
+    @if (aviso()) { <p role="status" class="aviso exito">{{ aviso() }}</p> }
+    @if (error()) { <p role="alert" class="aviso fallo">{{ error() }}</p> }
+
+    @if (formularioVisible()) {
+      <section class="formulario-panel" aria-label="Formulario de registro">
+        <div class="titulo-form">
+          <h2>{{ editandoId() === null ? 'Nuevo' : 'Editar' }} {{ seccion() === 'planes' ? 'plan' : 'cliente' }}</h2>
+          <button type="button" class="secundario" (click)="cerrarFormulario()">Cerrar formulario</button>
+        </div>
+        @if (seccion() === 'planes') {
+          <form (ngSubmit)="guardarPlan()" class="campos-form">
+            <label>Nombre del plan *
+              <input name="planNombre" [(ngModel)]="plan.nombre" maxlength="100" required autocomplete="off" />
+            </label>
+            <label>Descripción *
+              <textarea name="planDescripcion" [(ngModel)]="plan.descripcion" maxlength="1000" rows="3" required></textarea>
+            </label>
+            <label>Precio (CRC) *
+              <input name="planPrecio" [(ngModel)]="plan.precio" placeholder="25000.00" inputmode="decimal" required />
+            </label>
+            <label>Duración en meses *
+              <input name="planDuracion" type="number" min="1" max="65535" [(ngModel)]="plan.duracion_meses" required />
+            </label>
+            <label>Estado
+              <select name="planActivo" [(ngModel)]="plan.activo">
+                <option [ngValue]="1">Activo</option>
+                <option [ngValue]="0">Inactivo</option>
+              </select>
+            </label>
+            <div class="acciones-form">
+              <button type="submit" class="principal" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Confirmar y guardar plan' }}</button>
+            </div>
+          </form>
+        } @else {
+          <form (ngSubmit)="guardarCliente()" class="campos-form">
+            <label>Nombre de usuario *
+              <input name="clienteUsername" [(ngModel)]="cliente.username" maxlength="50" required [disabled]="editandoId() !== null" autocomplete="off" />
+            </label>
+            <label>Contraseña {{ editandoId() === null ? '*' : '(vacía = no cambiar)' }}
+              <input name="clientePassword" [(ngModel)]="cliente.password" type="password" minlength="8" maxlength="72" [required]="editandoId() === null" autocomplete="new-password" />
+            </label>
+            <label>Nombre completo *
+              <input name="clienteNombre" [(ngModel)]="cliente.nombre_completo" maxlength="150" required />
+            </label>
+            <label>Identificación personal *
+              <input name="clienteIdentificacion" [(ngModel)]="cliente.identificacion_personal" maxlength="30" required />
+            </label>
+            <label>Teléfono
+              <input name="clienteTelefono" [(ngModel)]="cliente.telefono" maxlength="25" />
+            </label>
+            <label>Correo electrónico
+              <input name="clienteCorreo" [(ngModel)]="cliente.correo" type="email" maxlength="254" />
+            </label>
+            <label>Fecha de nacimiento
+              <input name="clienteNacimiento" [(ngModel)]="cliente.fecha_nacimiento" type="date" />
+            </label>
+            <label>ID de entrenador (opcional)
+              <input name="clienteEntrenador" [(ngModel)]="cliente.entrenador_id" type="text" inputmode="numeric" placeholder="Ejemplo: 1" />
+            </label>
+            <label>Estado
+              <select name="clienteActivo" [(ngModel)]="cliente.activo">
+                <option [ngValue]="1">Activo</option>
+                <option [ngValue]="0">Inactivo</option>
+              </select>
+            </label>
+            <div class="acciones-form">
+              <button type="submit" class="principal" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Confirmar y guardar cliente' }}</button>
+            </div>
+          </form>
+        }
+      </section>
+    }
+
+    @if (cargando()) {
+      <p class="mensaje">Consultando registros…</p>
+    } @else if (seccion() === 'planes') {
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>ID</th><th>Plan</th><th>Precio</th><th>Duración</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>
+            @for (item of planes(); track item.id) {
+              <tr>
+                <td>{{ item.id }}</td><td>{{ item.nombre }}</td>
+                <td>₡{{ item.precio }}</td><td>{{ item.duracion_meses }} meses</td>
+                <td><span [class.inactivo]="item.activo !== 1" class="estado">{{ item.activo === 1 ? 'Activo' : 'Inactivo' }}</span></td>
+                <td class="acciones-fila"><button type="button" class="secundario" (click)="editarPlan(item)">Editar</button><button type="button" class="peligro" [disabled]="item.activo !== 1 || guardando()" (click)="desactivar(item.id, item.nombre)">Desactivar</button></td>
+              </tr>
+            } @empty { <tr><td colspan="6" class="vacio">No hay planes en esta búsqueda.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>ID</th><th>Cliente</th><th>Usuario</th><th>Teléfono</th><th>Estado</th><th>Acciones</th></tr></thead>
+          <tbody>
+            @for (item of clientes(); track item.id) {
+              <tr>
+                <td>{{ item.id }}</td><td>{{ item.nombre_completo }}</td><td>{{ item.username }}</td>
+                <td>{{ item.telefono || '—' }}</td>
+                <td><span [class.inactivo]="item.activo !== 1" class="estado">{{ item.activo === 1 ? 'Activo' : 'Inactivo' }}</span></td>
+                <td class="acciones-fila"><button type="button" class="secundario" (click)="editarCliente(item)">Editar</button><button type="button" class="peligro" [disabled]="item.activo !== 1 || guardando()" (click)="desactivar(item.id, item.nombre_completo)">Desactivar</button></td>
+              </tr>
+            } @empty { <tr><td colspan="6" class="vacio">No hay clientes en esta búsqueda.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    }
+    <footer class="paginacion">
+      <span>{{ total() }} registros · Página {{ pagina() }}</span>
+      <div>
+        <button type="button" class="secundario" (click)="anterior()" [disabled]="pagina() <= 1 || cargando()">Anterior</button>
+        <button type="button" class="secundario" (click)="siguiente()" [disabled]="pagina() * 10 >= total() || cargando()">Siguiente</button>
+      </div>
+    </footer>
+  </section>
+  <p class="nota">Solo el Administrador puede gestionar estos registros. La API determina el gimnasio a partir del JWT, no del formulario.</p>
+</main>

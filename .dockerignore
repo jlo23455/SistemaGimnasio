@@ -1,0 +1,12 @@
+mysql/
+db_dump/
+**/node_modules/
+**/dist/
+**/.angular/
+**/vendor/
+.git/
+*.zip
+db_password.txt
+internal_key.txt
+jwt_key.txt
+RespaldoAngular*/

@@ -1,0 +1,38 @@
+<main class="login-layout">
+  <section class="presentacion" aria-label="SistemaGimnasio">
+    <div class="marca"><span class="logo">SG</span><span>SistemaGimnasio</span></div>
+    <div class="presentacion-contenido">
+      <span class="etiqueta">GESTIÓN INTELIGENTE</span>
+      <h1>Tu gimnasio.<br />Todo en orden.</h1>
+      <p>Clientes, membresías, pagos y entrenamientos desde una misma plataforma.</p>
+      <div class="atributos"><span>✓ Gestión multi-gimnasio</span><span>✓ Acceso seguro por roles</span></div>
+    </div>
+    <span class="pie">Desarrollo de Software IV · Sistema académico</span>
+  </section>
+  <section class="panel-login">
+    <div class="tarjeta">
+      <span class="etiqueta etiqueta-rosa">BIENVENIDA DE NUEVO</span>
+      <h2>Iniciar sesión</h2>
+      <p>Accede con la cuenta asignada a tu gimnasio.</p>
+      <form [formRoot]="formulario">
+        <label for="usuario">Nombre de usuario</label>
+        <input id="usuario" type="text" placeholder="Ej. power_admin"
+          autocomplete="username" [formField]="formulario.username" />
+        @if (formulario.username().touched() && formulario.username().invalid()) {
+          <small class="error-campo">El nombre de usuario es obligatorio.</small>
+        }
+        <label for="clave">Contraseña</label>
+        <input id="clave" type="password" placeholder="••••••••••••"
+          autocomplete="current-password" [formField]="formulario.password" />
+        @if (formulario.password().touched() && formulario.password().invalid()) {
+          <small class="error-campo">La contraseña es obligatoria.</small>
+        }
+        @if (error()) { <div class="alerta" role="alert">{{ error() }}</div> }
+        <button type="submit" [disabled]="formulario().submitting()">
+          {{ formulario().submitting() ? 'Ingresando…' : 'Entrar al sistema' }}
+        </button>
+      </form>
+      <p class="nota">Cada cuenta accede únicamente a la información autorizada de su gimnasio.</p>
+    </div>
+  </section>
+</main>

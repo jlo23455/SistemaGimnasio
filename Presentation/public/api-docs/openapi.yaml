@@ -1,0 +1,1307 @@
+openapi: 3.0.3
+info:
+  title: SistemaGimnasio — API Business
+  version: 1.0.0
+  description: 'API REST académica multi-gimnasio. Roles: Administrador=1, Entrenador=2, Cliente=3.
+    Los IDs de gimnasio y el actor se determinan a partir del JWT verificado, no del cuerpo HTTP.
+    Las bajas de Planes, Clientes, Entrenadores, Ejercicios y Rutinas son lógicas; los pagos son
+    históricos. **Advertencia:** usar Try it out en POST/PUT/DELETE modifica datos.'
+servers:
+- url: /
+  description: Mismo servidor que Swagger (Angular/Nginx, proxy /api → Business)
+tags:
+- name: Sistema
+  description: Salud de Business
+- name: Autenticación
+  description: Login y sesión JWT
+- name: Planes
+  description: Catálogo comercial
+- name: Clientes
+  description: Gestión de clientes
+- name: Membresías
+  description: Contratación y cancelación
+- name: Pagos
+  description: Historial de pagos
+- name: Asistencias
+  description: Registro de entradas
+- name: Entrenadores
+  description: Cuentas de entrenadores
+- name: Ejercicios
+  description: Catálogo de ejercicios
+- name: Rutinas
+  description: Asignación de rutinas y detalles
+security:
+- bearerAuth: []
+paths:
+  /health:
+    get:
+      tags:
+      - Sistema
+      summary: Estado de Business y Data
+      operationId: get_health
+      responses:
+        '200': &id007
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Respuesta JSON con success, data, pagination cuando corresponda
+        '400': &id001
+          description: Datos o parámetros inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401': &id002
+          description: Token ausente, inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403': &id003
+          description: Rol sin permiso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404': &id004
+          description: No encontrado o pertenece a otro gimnasio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409': &id005
+          description: Conflicto de reglas de negocio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503': &id006
+          description: Servicio no disponible
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      security: []
+  /api/auth/login:
+    post:
+      tags:
+      - Autenticación
+      summary: Iniciar sesión
+      operationId: post_api_auth_login
+      responses:
+        '200':
+          description: JWT y usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      security: []
+  /api/auth/me:
+    get:
+      tags:
+      - Autenticación
+      summary: Obtener identidad de la sesión
+      operationId: get_api_auth_me
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+  /api/planes:
+    get:
+      tags:
+      - Planes
+      summary: Listar planes (paginado)
+      operationId: get_api_planes
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - &id009
+        name: page
+        in: query
+        description: Número de página
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - &id010
+        name: limit
+        in: query
+        description: Registros por página (máximo 100)
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
+      - name: nombre
+        in: query
+        schema:
+          type: string
+      - name: activo
+        in: query
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+    post:
+      tags:
+      - Planes
+      summary: Crear plane
+      operationId: post_api_planes
+      responses:
+        '201':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Respuesta JSON con success, data, pagination cuando corresponda
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+  /api/planes/{id}:
+    get:
+      tags:
+      - Planes
+      summary: Consultar por ID
+      operationId: get_api_planes_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - &id008
+        name: id
+        in: path
+        required: true
+        description: Identificador del recurso
+        schema:
+          type: integer
+          minimum: 1
+    put:
+      tags:
+      - Planes
+      summary: Actualizar por ID
+      operationId: put_api_planes_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: En actualizaciones se permite enviar solo campos modificados, según las reglas
+        del servicio.
+      parameters:
+      - *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanInput'
+    delete:
+      tags:
+      - Planes
+      summary: Desactivar por ID (baja lógica)
+      operationId: delete_api_planes_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: No elimina físicamente los datos del gimnasio.
+      parameters:
+      - *id008
+  /api/clientes:
+    get:
+      tags:
+      - Clientes
+      summary: Listar clientes (paginado)
+      operationId: get_api_clientes
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id009
+      - *id010
+      - name: nombre
+        in: query
+        schema:
+          type: string
+      - name: activo
+        in: query
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+    post:
+      tags:
+      - Clientes
+      summary: Crear cliente
+      operationId: post_api_clientes
+      responses:
+        '201':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Respuesta JSON con success, data, pagination cuando corresponda
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteInput'
+  /api/clientes/{id}:
+    get:
+      tags:
+      - Clientes
+      summary: Consultar por ID
+      operationId: get_api_clientes_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+    put:
+      tags:
+      - Clientes
+      summary: Actualizar por ID
+      operationId: put_api_clientes_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: En actualizaciones se permite enviar solo campos modificados, según las reglas
+        del servicio.
+      parameters:
+      - *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClienteInput'
+    delete:
+      tags:
+      - Clientes
+      summary: Desactivar por ID (baja lógica)
+      operationId: delete_api_clientes_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: No elimina físicamente los datos del gimnasio.
+      parameters:
+      - *id008
+  /api/entrenadores:
+    get:
+      tags:
+      - Entrenadores
+      summary: Listar entrenadores (paginado)
+      operationId: get_api_entrenadores
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id009
+      - *id010
+      - name: nombre
+        in: query
+        schema:
+          type: string
+      - name: activo
+        in: query
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+    post:
+      tags:
+      - Entrenadores
+      summary: Crear entrenadore
+      operationId: post_api_entrenadores
+      responses:
+        '201':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Respuesta JSON con success, data, pagination cuando corresponda
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntrenadorInput'
+  /api/entrenadores/{id}:
+    get:
+      tags:
+      - Entrenadores
+      summary: Consultar por ID
+      operationId: get_api_entrenadores_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+    put:
+      tags:
+      - Entrenadores
+      summary: Actualizar por ID
+      operationId: put_api_entrenadores_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: En actualizaciones se permite enviar solo campos modificados, según las reglas
+        del servicio.
+      parameters:
+      - *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntrenadorInput'
+    delete:
+      tags:
+      - Entrenadores
+      summary: Desactivar por ID (baja lógica)
+      operationId: delete_api_entrenadores_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: No elimina físicamente los datos del gimnasio.
+      parameters:
+      - *id008
+  /api/ejercicios:
+    get:
+      tags:
+      - Ejercicios
+      summary: Listar ejercicios (paginado)
+      operationId: get_api_ejercicios
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id009
+      - *id010
+      - name: nombre
+        in: query
+        schema:
+          type: string
+      - name: activo
+        in: query
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+      - name: grupo_muscular
+        in: query
+        schema:
+          type: string
+    post:
+      tags:
+      - Ejercicios
+      summary: Crear ejercicio
+      operationId: post_api_ejercicios
+      responses:
+        '201':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Respuesta JSON con success, data, pagination cuando corresponda
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EjercicioInput'
+  /api/ejercicios/{id}:
+    get:
+      tags:
+      - Ejercicios
+      summary: Consultar por ID
+      operationId: get_api_ejercicios_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+    put:
+      tags:
+      - Ejercicios
+      summary: Actualizar por ID
+      operationId: put_api_ejercicios_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: En actualizaciones se permite enviar solo campos modificados, según las reglas
+        del servicio.
+      parameters:
+      - *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EjercicioInput'
+    delete:
+      tags:
+      - Ejercicios
+      summary: Desactivar por ID (baja lógica)
+      operationId: delete_api_ejercicios_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: No elimina físicamente los datos del gimnasio.
+      parameters:
+      - *id008
+  /api/rutinas:
+    get:
+      tags:
+      - Rutinas
+      summary: Listar rutinas (paginado)
+      operationId: get_api_rutinas
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id009
+      - *id010
+      - name: cliente_id
+        in: query
+        schema:
+          type: integer
+      - name: entrenador_id
+        in: query
+        schema:
+          type: integer
+      - name: activa
+        in: query
+        schema:
+          type: integer
+          enum:
+          - 0
+          - 1
+    post:
+      tags:
+      - Rutinas
+      summary: Crear rutina
+      operationId: post_api_rutinas
+      responses:
+        '201':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Respuesta JSON con success, data, pagination cuando corresponda
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RutinaInput'
+  /api/rutinas/{id}:
+    get:
+      tags:
+      - Rutinas
+      summary: Consultar por ID
+      operationId: get_api_rutinas_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+    put:
+      tags:
+      - Rutinas
+      summary: Actualizar por ID
+      operationId: put_api_rutinas_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: En actualizaciones se permite enviar solo campos modificados, según las reglas
+        del servicio.
+      parameters:
+      - *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RutinaInput'
+    delete:
+      tags:
+      - Rutinas
+      summary: Desactivar por ID (baja lógica)
+      operationId: delete_api_rutinas_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: No elimina físicamente los datos del gimnasio.
+      parameters:
+      - *id008
+  /api/membresias:
+    get:
+      tags:
+      - Membresías
+      summary: Listar membresías
+      operationId: get_api_membresias
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id009
+      - *id010
+    post:
+      tags:
+      - Membresías
+      summary: Contratar membresía y registrar pago atómicamente
+      operationId: post_api_membresias
+      responses:
+        '201':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Respuesta JSON con success, data, pagination cuando corresponda
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembresiaInput'
+  /api/membresias/{id}:
+    get:
+      tags:
+      - Membresías
+      summary: Consultar membresía
+      operationId: get_api_membresias_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+  /api/membresias/{id}/cancelar:
+    post:
+      tags:
+      - Membresías
+      summary: Cancelar membresía conservando el historial de pagos
+      operationId: post_api_membresias_id_cancelar
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelarInput'
+  /api/pagos:
+    get:
+      tags:
+      - Pagos
+      summary: Listar pagos (solo roles autorizados)
+      operationId: get_api_pagos
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id009
+      - *id010
+  /api/pagos/{id}:
+    get:
+      tags:
+      - Pagos
+      summary: Consultar un pago
+      operationId: get_api_pagos_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+  /api/asistencias:
+    get:
+      tags:
+      - Asistencias
+      summary: Listar asistencias
+      operationId: get_api_asistencias
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id009
+      - *id010
+    post:
+      tags:
+      - Asistencias
+      summary: Registrar asistencia para el día local del gimnasio
+      operationId: post_api_asistencias
+      responses:
+        '201':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Respuesta JSON con success, data, pagination cuando corresponda
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: La fecha/hora la asigna el servidor. Requiere membresía válida, no permite duplicados
+        el mismo día local.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AsistenciaInput'
+  /api/asistencias/{id}:
+    get:
+      tags:
+      - Asistencias
+      summary: Consultar asistencia
+      operationId: get_api_asistencias_id
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+  /api/rutinas/{id}/activar:
+    post:
+      tags:
+      - Rutinas
+      summary: Activar rutina
+      operationId: post_api_rutinas_id_activar
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: Puede sustituir la rutina activa anterior del mismo cliente.
+      parameters:
+      - *id008
+  /api/rutinas/{id}/detalles:
+    get:
+      tags:
+      - Rutinas
+      summary: Listar detalles de la rutina
+      operationId: get_api_rutinas_id_detalles
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+    post:
+      tags:
+      - Rutinas
+      summary: Agregar ejercicio y prescripción a rutina
+      operationId: post_api_rutinas_id_detalles
+      responses:
+        '201':
+          description: Operación completada
+          content:
+            application/json:
+              schema:
+                type: object
+                description: Respuesta JSON con success, data, pagination cuando corresponda
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DetalleRutinaInput'
+  /api/rutinas/{id}/detalles/{detalle}:
+    put:
+      tags:
+      - Rutinas
+      summary: Actualizar detalle de rutina
+      operationId: put_api_rutinas_id_detalles_detalle
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      parameters:
+      - *id008
+      - &id011
+        name: detalle
+        in: path
+        required: true
+        description: ID del detalle de rutina
+        schema:
+          type: integer
+          minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DetalleRutinaInput'
+    delete:
+      tags:
+      - Rutinas
+      summary: Eliminar detalle de rutina
+      operationId: delete_api_rutinas_id_detalles_detalle
+      responses:
+        '200': *id007
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '409': *id005
+        '503': *id006
+      description: Elimina un detalle, no la rutina completa.
+      parameters:
+      - *id008
+      - *id011
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Pegar token JWT sin prefijo Bearer.
+  schemas:
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+      required:
+      - success
+      - message
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+      required:
+      - page
+      - limit
+      - total
+    UsuarioSesion:
+      type: object
+      description: Datos de sesión provenientes del servidor; nunca incluye password_hash.
+      properties:
+        id:
+          type: integer
+        gimnasio_id:
+          type: integer
+        rol_id:
+          type: integer
+          enum:
+          - 1
+          - 2
+          - 3
+        username:
+          type: string
+        nombre_completo:
+          type: string
+    LoginRequest:
+      type: object
+      required:
+      - username
+      - password
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          maxLength: 50
+        password:
+          type: string
+          format: password
+    LoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: object
+          properties:
+            token:
+              type: string
+              description: JWT HS256; duración aproximada 15 minutos
+            expires_in:
+              type: integer
+              example: 900
+            usuario:
+              $ref: '#/components/schemas/UsuarioSesion'
+    PlanInput:
+      type: object
+      required:
+      - nombre
+      - descripcion
+      - precio
+      - duracion_meses
+      additionalProperties: false
+      properties:
+        nombre:
+          type: string
+          maxLength: 100
+        descripcion:
+          type: string
+          maxLength: 1000
+        precio:
+          type: string
+          description: Decimal positivo con hasta 2 decimales; ej. 12000.00
+          example: '12000.00'
+        duracion_meses:
+          type: integer
+          minimum: 1
+        activo:
+          type: integer
+          enum:
+          - 0
+          - 1
+    ClienteInput:
+      type: object
+      required:
+      - username
+      - password
+      - nombre_completo
+      - identificacion_personal
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          maxLength: 50
+        password:
+          type: string
+          format: password
+          minLength: 8
+        nombre_completo:
+          type: string
+          maxLength: 150
+        identificacion_personal:
+          type: string
+          maxLength: 30
+        telefono:
+          type: string
+          maxLength: 25
+          nullable: true
+        correo:
+          type: string
+          format: email
+          nullable: true
+        fecha_nacimiento:
+          type: string
+          format: date
+          nullable: true
+        entrenador_id:
+          type: integer
+          nullable: true
+        activo:
+          type: integer
+          enum:
+          - 0
+          - 1
+    MembresiaInput:
+      type: object
+      required:
+      - cliente_id
+      - plan_id
+      - fecha_inicio
+      - metodo_pago
+      additionalProperties: false
+      properties:
+        cliente_id:
+          type: integer
+          minimum: 1
+        plan_id:
+          type: integer
+          minimum: 1
+        fecha_inicio:
+          type: string
+          format: date
+        metodo_pago:
+          type: string
+          enum:
+          - EFECTIVO
+          - TARJETA
+          - TRANSFERENCIA
+          - SINPE_MOVIL
+        referencia:
+          type: string
+          maxLength: 100
+          nullable: true
+    CancelarInput:
+      type: object
+      required:
+      - motivo_cancelacion
+      additionalProperties: false
+      properties:
+        motivo_cancelacion:
+          type: string
+          minLength: 1
+          maxLength: 500
+    AsistenciaInput:
+      type: object
+      required:
+      - cliente_id
+      additionalProperties: false
+      properties:
+        cliente_id:
+          type: integer
+          minimum: 1
+    EntrenadorInput:
+      type: object
+      required:
+      - username
+      - password
+      - nombre_completo
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          maxLength: 50
+        password:
+          type: string
+          format: password
+          minLength: 8
+        nombre_completo:
+          type: string
+          maxLength: 150
+        identificacion_personal:
+          type: string
+          nullable: true
+          maxLength: 30
+        telefono:
+          type: string
+          nullable: true
+          maxLength: 25
+        correo:
+          type: string
+          nullable: true
+          format: email
+        especialidad:
+          type: string
+          nullable: true
+          maxLength: 150
+        activo:
+          type: integer
+          enum:
+          - 0
+          - 1
+    EjercicioInput:
+      type: object
+      required:
+      - nombre
+      - descripcion
+      additionalProperties: false
+      properties:
+        nombre:
+          type: string
+          maxLength: 150
+        descripcion:
+          type: string
+          maxLength: 2000
+        grupo_muscular:
+          type: string
+          maxLength: 100
+          nullable: true
+        equipo_requerido:
+          type: string
+          maxLength: 150
+          nullable: true
+        activo:
+          type: integer
+          enum:
+          - 0
+          - 1
+    RutinaInput:
+      type: object
+      required:
+      - cliente_id
+      - nombre
+      additionalProperties: false
+      properties:
+        cliente_id:
+          type: integer
+          minimum: 1
+        nombre:
+          type: string
+          maxLength: 150
+        objetivo:
+          type: string
+          maxLength: 500
+          nullable: true
+        observaciones:
+          type: string
+          maxLength: 2000
+          nullable: true
+        activa:
+          type: integer
+          enum:
+          - 0
+          - 1
+          default: 1
+          description: Crear activa puede sustituir rutina activa anterior. Usar 0 para prueba segura.
+    DetalleRutinaInput:
+      type: object
+      required:
+      - ejercicio_id
+      - numero_sesion
+      - orden
+      additionalProperties: false
+      properties:
+        ejercicio_id:
+          type: integer
+          minimum: 1
+        numero_sesion:
+          type: integer
+          minimum: 1
+        orden:
+          type: integer
+          minimum: 1
+        series:
+          type: integer
+          minimum: 1
+          nullable: true
+        repeticiones:
+          type: integer
+          minimum: 1
+          nullable: true
+        carga_kg:
+          type: string
+          nullable: true
+          example: '10.50'
+        duracion_segundos:
+          type: integer
+          minimum: 0
+          nullable: true
+        descanso_segundos:
+          type: integer
+          minimum: 0
+          nullable: true
+        observaciones:
+          type: string
+          maxLength: 1000
+          nullable: true

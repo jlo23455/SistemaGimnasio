@@ -1,0 +1,193 @@
+<main class="contenido">
+  <header class="cabecera">
+    <div>
+      <a routerLink="/dashboard" class="volver">← Volver al panel</a>
+      <p class="etiqueta">SISTEMAGIMNASIO · ENTRENAMIENTO</p>
+      <h1>{{ rol() === 3 ? 'Mis rutinas' : 'Gestión de entrenamiento' }}</h1>
+      <p>Ejercicios y programas asignados dentro de tu gimnasio.</p>
+    </div>
+    <span class="gimnasio">{{ auth.usuario()?.rol || 'Usuario' }} · Gimnasio #{{ auth.usuario()?.gimnasio_id }}</span>
+  </header>
+
+  <section class="panel">
+    <nav class="pestanas" aria-label="Módulos de entrenamiento">
+      @if (administra()) {
+        <button type="button" [class.seleccionado]="seccion() === 'entrenadores'" (click)="cambiar('entrenadores')">Entrenadores</button>
+      }
+      @if (puedeEditar()) {
+        <button type="button" [class.seleccionado]="seccion() === 'ejercicios'" (click)="cambiar('ejercicios')">Ejercicios</button>
+      }
+      <button type="button" [class.seleccionado]="seccion() === 'rutinas'" (click)="cambiar('rutinas')">{{ rol() === 3 ? 'Mis rutinas' : 'Rutinas' }}</button>
+    </nav>
+    <div class="herramientas">
+      <div class="buscador">
+        @if (seccion() !== 'rutinas') {
+          <label for="entrenamientoBusqueda">Buscar por nombre</label>
+          <div class="buscar-row">
+            <input id="entrenamientoBusqueda" name="busqueda" [(ngModel)]="filtro" (keyup.enter)="buscar()" maxlength="150" placeholder="Escribe un nombre" />
+            <button class="secundario" type="button" (click)="buscar()">Buscar</button>
+          </div>
+        } @else {
+          <p>Rutinas asignadas. Selecciona <strong>Ver ejercicios</strong> para consultar las sesiones.</p>
+        }
+      </div>
+      <div class="acciones">
+        <button class="secundario" type="button" (click)="cargar()" [disabled]="cargando()">Actualizar</button>
+        @if (puedeEditar()) {
+          <button class="principal" type="button" (click)="nuevo()">+ Nuevo {{ seccion() === 'entrenadores' ? 'entrenador' : seccion() === 'ejercicios' ? 'ejercicio' : 'rutina' }}</button>
+        }
+      </div>
+    </div>
+
+    @if (aviso()) { <p class="aviso exito" role="status">{{ aviso() }}</p> }
+    @if (error()) { <p class="aviso fallo" role="alert">{{ error() }}</p> }
+
+    @if (formularioVisible() && puedeEditar()) {
+      <section class="formulario-panel" aria-label="Formulario de entrenamiento">
+        <div class="titulo-form">
+          <h2>{{ editandoId() === null ? 'Nuevo registro' : 'Editar registro' }} · {{ titulo() }}</h2>
+          <button class="secundario" type="button" (click)="cerrarFormulario()">Cerrar</button>
+        </div>
+        @if (seccion() === 'entrenadores' && administra()) {
+          <form class="campos-form" (ngSubmit)="guardarEntrenador()">
+            <label>Usuario *<input name="trUsuario" [(ngModel)]="entrenador.username" [disabled]="editandoId() !== null" required maxlength="50" autocomplete="off" /></label>
+            <label>Contraseña {{ editandoId() === null ? '*' : '(vacía = no cambiar)' }}<input name="trClave" [(ngModel)]="entrenador.password" type="password" minlength="8" maxlength="72" [required]="editandoId() === null" autocomplete="new-password" /></label>
+            <label>Nombre completo *<input name="trNombre" [(ngModel)]="entrenador.nombre_completo" maxlength="150" required /></label>
+            <label>Identificación<input name="trId" [(ngModel)]="entrenador.identificacion_personal" maxlength="30" /></label>
+            <label>Teléfono<input name="trTelefono" [(ngModel)]="entrenador.telefono" maxlength="25" /></label>
+            <label>Correo<input name="trCorreo" [(ngModel)]="entrenador.correo" type="email" maxlength="254" /></label>
+            <label class="ancho-completo">Especialidad<input name="trEspecialidad" [(ngModel)]="entrenador.especialidad" maxlength="150" /></label>
+            <div class="acciones-form"><button type="submit" class="principal" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar entrenador' }}</button></div>
+          </form>
+        }
+        @if (seccion() === 'ejercicios') {
+          <form class="campos-form" (ngSubmit)="guardarEjercicio()">
+            <label>Ejercicio *<input name="exNombre" [(ngModel)]="ejercicio.nombre" required maxlength="150" /></label>
+            <label>Grupo muscular<input name="exGrupo" [(ngModel)]="ejercicio.grupo_muscular" maxlength="100" /></label>
+            <label>Equipo requerido<input name="exEquipo" [(ngModel)]="ejercicio.equipo_requerido" maxlength="150" /></label>
+            <label class="ancho-completo">Descripción *<textarea name="exDescripcion" [(ngModel)]="ejercicio.descripcion" rows="3" required maxlength="2000"></textarea></label>
+            <div class="acciones-form"><button type="submit" class="principal" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar ejercicio' }}</button></div>
+          </form>
+        }
+        @if (seccion() === 'rutinas') {
+          <form class="campos-form" (ngSubmit)="guardarRutina()">
+            <label>Cliente *
+              <select name="rtCliente" [(ngModel)]="rutina.cliente_id" [disabled]="editandoId() !== null" required>
+                <option [ngValue]="0">Selecciona cliente</option>
+                @for (c of clientes(); track c.id) { <option [ngValue]="c.id">{{ c.nombre_completo }} (ID {{ c.id }})</option> }
+              </select>
+            </label>
+            <label>Nombre de rutina *<input name="rtNombre" [(ngModel)]="rutina.nombre" maxlength="150" required /></label>
+            <label>Objetivo<input name="rtObjetivo" [(ngModel)]="rutina.objetivo" maxlength="500" /></label>
+            <label class="ancho-completo">Observaciones<textarea name="rtObs" [(ngModel)]="rutina.observaciones" maxlength="2000" rows="3"></textarea></label>
+            @if (editandoId() === null) { <p class="ancho-completo ayuda">La nueva rutina se crea inactiva. Agrega sus ejercicios y luego actívala manualmente.</p> }
+            <div class="acciones-form"><button type="submit" class="principal" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar rutina' }}</button></div>
+          </form>
+        }
+      </section>
+    }
+
+    @if (cargando()) {
+      <p class="mensaje">Consultando registros…</p>
+    } @else if (seccion() === 'entrenadores' && administra()) {
+      <div class="tabla-scroll"><table>
+        <thead><tr><th>ID</th><th>Entrenador</th><th>Usuario</th><th>Especialidad</th><th>Activo</th><th>Acciones</th></tr></thead>
+        <tbody>
+          @for (e of entrenadores(); track e.id) {
+            <tr><td>{{ e.id }}</td><td>{{ e.nombre_completo }}</td><td>{{ e.username }}</td><td>{{ e.especialidad || '—' }}</td>
+              <td><span class="estado" [class.inactivo]="e.activo !== 1">{{ e.activo === 1 ? 'Sí' : 'No' }}</span></td>
+              <td class="acciones-fila"><button type="button" class="secundario" (click)="editarEntrenador(e)">Editar</button>
+                <button type="button" class="peligro" [disabled]="e.activo !== 1 || guardando()" (click)="desactivar('entrenadores', e.id, e.nombre_completo)">Desactivar</button></td>
+            </tr>
+          } @empty { <tr><td class="vacio" colspan="6">No hay entrenadores.</td></tr> }
+        </tbody>
+      </table></div>
+    } @else if (seccion() === 'ejercicios' && puedeEditar()) {
+      <div class="tabla-scroll"><table>
+        <thead><tr><th>ID</th><th>Ejercicio</th><th>Grupo</th><th>Equipo</th><th>Activo</th><th>Acciones</th></tr></thead>
+        <tbody>
+          @for (e of ejercicios(); track e.id) {
+            <tr><td>{{ e.id }}</td><td>{{ e.nombre }}</td><td>{{ e.grupo_muscular || '—' }}</td><td>{{ e.equipo_requerido || '—' }}</td>
+              <td><span class="estado" [class.inactivo]="e.activo !== 1">{{ e.activo === 1 ? 'Sí' : 'No' }}</span></td>
+              <td class="acciones-fila"><button type="button" class="secundario" (click)="editarEjercicio(e)">Editar</button>
+                <button type="button" class="peligro" [disabled]="e.activo !== 1 || guardando()" (click)="desactivar('ejercicios', e.id, e.nombre)">Desactivar</button></td>
+            </tr>
+          } @empty { <tr><td class="vacio" colspan="6">No hay ejercicios.</td></tr> }
+        </tbody>
+      </table></div>
+    } @else {
+      <div class="tabla-scroll"><table>
+        <thead><tr><th>ID</th><th>Rutina</th><th>Cliente</th><th>Entrenador</th><th>Estado</th><th>Acciones</th></tr></thead>
+        <tbody>
+          @for (r of rutinas(); track r.id) {
+            <tr><td>{{ r.id }}</td><td>{{ r.nombre }}</td><td>{{ r.cliente_nombre }}</td><td>{{ r.entrenador_nombre }}</td>
+              <td><span class="estado" [class.inactivo]="r.activa !== 1">{{ r.activa === 1 ? 'Activa' : 'Inactiva' }}</span></td>
+              <td class="acciones-fila"><button type="button" class="secundario" (click)="abrirDetalles(r)">Ver ejercicios</button>
+                @if (puedeEditar()) {
+                  <button type="button" class="secundario" (click)="editarRutina(r)">Editar</button>
+                  @if (r.activa !== 1) { <button type="button" class="principal" [disabled]="guardando()" (click)="activar(r)">Activar</button> }
+                  @else { <button type="button" class="peligro" [disabled]="guardando()" (click)="desactivar('rutinas', r.id, r.nombre)">Desactivar</button> }
+                }
+              </td>
+            </tr>
+          } @empty { <tr><td class="vacio" colspan="6">No hay rutinas asignadas.</td></tr> }
+        </tbody>
+      </table></div>
+    }
+    <footer class="paginacion">
+      <span>{{ total() }} registros · Página {{ pagina() }}</span>
+      <div><button type="button" class="secundario" (click)="anterior()" [disabled]="pagina() <= 1 || cargando()">Anterior</button>
+      <button type="button" class="secundario" (click)="siguiente()" [disabled]="pagina() * 10 >= total() || cargando()">Siguiente</button></div>
+    </footer>
+
+    @if (rutinaAbierta(); as abierta) {
+      <section class="detalles-panel" aria-label="Ejercicios de la rutina">
+        <div class="titulo-form">
+          <div><h2>Ejercicios · {{ abierta.nombre }}</h2><p>Cliente: {{ abierta.cliente_nombre }} · Entrenador: {{ abierta.entrenador_nombre }}</p></div>
+          <div class="acciones">
+            @if (puedeEditar()) { <button type="button" class="principal" (click)="nuevoDetalle()">+ Agregar ejercicio</button> }
+            <button type="button" class="secundario" (click)="cerrarDetalles()">Cerrar</button>
+          </div>
+        </div>
+        @if (detalleVisible() && puedeEditar()) {
+          <form class="campos-form detalle-form" (ngSubmit)="guardarDetalle()">
+            <label>Ejercicio *<select name="detEjercicio" [(ngModel)]="detalle.ejercicio_id" required>
+              <option [ngValue]="0">Selecciona ejercicio</option>
+              @for (e of ejerciciosActivos(); track e.id) { <option [ngValue]="e.id">{{ e.nombre }}</option> }
+            </select></label>
+            <label>Número de sesión *<input name="detSesion" type="number" min="1" max="65535" [(ngModel)]="detalle.numero_sesion" required /></label>
+            <label>Orden *<input name="detOrden" type="number" min="1" max="65535" [(ngModel)]="detalle.orden" required /></label>
+            <label>Series<input name="detSeries" type="number" min="1" max="65535" [(ngModel)]="detalle.series" /></label>
+            <label>Repeticiones<input name="detReps" type="number" min="1" max="65535" [(ngModel)]="detalle.repeticiones" /></label>
+            <label>Carga (kg)<input name="detCarga" type="text" [(ngModel)]="detalle.carga_kg" placeholder="10.50" /></label>
+            <label>Duración (segundos)<input name="detDuracion" type="number" min="0" [(ngModel)]="detalle.duracion_segundos" /></label>
+            <label>Descanso (segundos)<input name="detDescanso" type="number" min="0" [(ngModel)]="detalle.descanso_segundos" /></label>
+            <label class="ancho-completo">Observaciones<textarea name="detObs" rows="2" maxlength="1000" [(ngModel)]="detalle.observaciones"></textarea></label>
+            <div class="acciones-form"><button type="button" class="secundario" (click)="detalleVisible.set(false)">Cancelar</button>
+              <button type="submit" class="principal" [disabled]="guardando()">Guardar ejercicio asignado</button></div>
+          </form>
+        }
+        @if (cargandoDetalles()) {
+          <p class="mensaje">Cargando ejercicios…</p>
+        } @else {
+          <div class="tabla-scroll"><table><thead><tr><th>Sesión</th><th>Orden</th><th>Ejercicio</th><th>Series</th><th>Reps</th><th>Carga</th><th>Descanso</th><th>Acciones</th></tr></thead>
+            <tbody>
+              @for (d of detalles(); track d.id) {
+                <tr><td>{{ d.numero_sesion }}</td><td>{{ d.orden }}</td><td>{{ d.ejercicio_nombre }}</td>
+                  <td>{{ d.series ?? '—' }}</td><td>{{ d.repeticiones ?? '—' }}</td><td>{{ d.carga_kg ?? '—' }}</td>
+                  <td>{{ d.descanso_segundos ?? '—' }}</td>
+                  <td class="acciones-fila">
+                    @if (puedeEditar()) { <button type="button" class="secundario" (click)="editarDetalle(d)">Editar</button>
+                      <button type="button" class="peligro" [disabled]="guardando()" (click)="quitarDetalle(d)">Quitar</button> }
+                    @else { Solo lectura }
+                  </td>
+                </tr>
+              } @empty { <tr><td class="vacio" colspan="8">Esta rutina no tiene ejercicios todavía.</td></tr> }
+            </tbody>
+          </table></div>
+        }
+      </section>
+    }
+  </section>
+  <p class="nota">Los permisos y el aislamiento entre gimnasios se verifican también en Business y Data. Las rutinas inactivas conservan su historial.</p>
+</main>

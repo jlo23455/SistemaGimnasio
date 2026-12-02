@@ -1,0 +1,16 @@
+services:
+  data:
+    secrets:
+      - internal_key
+
+  business:
+    secrets:
+      - internal_key
+      - jwt_key
+
+secrets:
+  internal_key:
+    file: ./internal_key.txt
+
+  jwt_key:
+    file: ./jwt_key.txt

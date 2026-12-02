@@ -1,0 +1,16 @@
+{
+  "require": {
+    "php": "^8.4",
+    "slim/slim": "^4.15",
+    "slim/psr7": "^1.8",
+    "php-di/php-di": "^7.1",
+    "guzzlehttp/guzzle": "^7.9",
+    "respect/validation": "^2.4",
+    "firebase/php-jwt": "^7.2.2"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  }
+}

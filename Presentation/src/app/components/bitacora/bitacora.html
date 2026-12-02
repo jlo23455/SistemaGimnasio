@@ -1,0 +1,37 @@
+<main class="bitacora">
+  <a routerLink="/dashboard" class="regresar">← Volver al panel</a>
+  <header class="portada">
+    <div>
+      <span class="sobretitulo">CAPACIDAD NATIVA · CAPACITOR PREFERENCES</span>
+      <h1>Mi bitácora de entrenamiento</h1>
+      <p>Registra lo que entrenaste y consérvalo en el almacenamiento de este dispositivo.</p>
+    </div>
+    <span class="contador">{{ notas().length }} anotaciones</span>
+  </header>
+  <div class="columnas">
+    <section class="panel" aria-label="Nueva anotación">
+      <h2>Nueva anotación</h2>
+      <p class="nota">Estos datos se guardan únicamente en este dispositivo. No se envían a MySQL ni reemplazan las rutinas asignadas por un entrenador.</p>
+      <form (submit)="$event.preventDefault(); guardar()">
+        <label for="titulo">Entrenamiento o ejercicio</label>
+        <input id="titulo" type="text" [value]="titulo()" (input)="actualizarTitulo($event)" maxlength="100" placeholder="Ej. Pierna y abdomen" required />
+        <label for="detalle">Series, repeticiones u observaciones</label>
+        <textarea id="detalle" [value]="detalle()" (input)="actualizarDetalle($event)" maxlength="500" rows="5" placeholder="Ej. Sentadillas: 3 x 12" required></textarea>
+        <button class="principal" type="submit" [disabled]="guardando()">{{ guardando() ? 'Guardando…' : 'Guardar en el dispositivo' }}</button>
+      </form>
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (aviso()) { <p class="exito" role="status">{{ aviso() }}</p> }
+    </section>
+    <section class="panel" aria-label="Historial guardado">
+      <h2>Mis anotaciones</h2>
+      @if (!notas().length) { <p class="vacio">Aún no has guardado entrenamientos en este dispositivo.</p> }
+      @for (nota of notas(); track nota.id) {
+        <article class="entrada">
+          <div class="entrada-cabecera"><strong>{{ nota.titulo }}</strong><button type="button" (click)="eliminar(nota.id)">Eliminar</button></div>
+          <small>{{ nota.fecha.slice(0, 10) }}</small>
+          <p>{{ nota.detalle }}</p>
+        </article>
+      }
+    </section>
+  </div>
+</main>

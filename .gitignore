@@ -1,0 +1,50 @@
+# ========================================
+# SISTEMAGIMNASIO - GITIGNORE
+# ========================================
+
+# SECRETOS Y CONFIGURACION PRIVADA
+/db_password.txt
+/mysql/
+internal_key.txt
+jwt_key.txt
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.keystore
+**/*.jks
+**/*.p12
+
+# DEPENDENCIAS PHP
+**/vendor/
+
+# ANGULAR / NODE
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+
+# ANDROID / GRADLE
+**/.gradle/
+**/.idea/
+**/build/
+**/local.properties
+**/*.iml
+Presentation/android/app/src/main/assets/public/
+Presentation/android/app/src/main/assets/capacitor.config.json
+
+# ARCHIVOS TEMPORALES
+*.log
+*.bak
+*.zip
+*.tmp
+*.cache
+*.pre_entrenamiento
+.DS_Store
+Thumbs.db
+
+# RESPALDOS TEMPORALES
+Respaldo*/
+Presentation/src/app_respaldo/
+Presentation/src/app_antes_android/
